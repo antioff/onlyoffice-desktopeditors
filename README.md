@@ -70,6 +70,28 @@ gear-create-tag                             # тег <Version>-<Release>, нап
 Уже скачанный rpm: `./update-sources.sh -f ~/Загрузки/onlyoffice-desktopeditors.x86_64.rpm`.
 Только пересчитать зависимости по текущему `files/*.rpm`: `./update-sources.sh -r`.
 
+### Вручную (без скрипта)
+
+1. Скачать rpm и узнать версию:
+   ```bash
+   curl -fLo files/onlyoffice-desktopeditors.x86_64.rpm \
+     https://download.onlyoffice.com/install/desktop/editors/linux/onlyoffice-desktopeditors.x86_64.rpm
+   rpm -qp --qf '%{VERSION}-%{RELEASE}\n' files/onlyoffice-desktopeditors.x86_64.rpm
+   sha256sum files/onlyoffice-desktopeditors.x86_64.rpm
+   ```
+2. В spec `upver` = VERSION, `uprel` = число до точки в RELEASE (169 из
+   169.el7), `Release: alt1.u%uprel`.
+3. Зависимости: строки между `# BEGIN auto requires` и `# END auto requires`
+   заменить списком системных библиотек: все NEEDED ELF-файлов rpm минус
+   библиотеки самого пакета (так считает функция `gen_requires` в
+   `update-sources.sh`, проще всего запустить `./update-sources.sh -r`).
+4. `add_changelog -e "- ONLYOFFICE <версия>-<сборка>" onlyoffice-desktopeditors.spec`,
+   версия и sha256 в этом README.
+5. `git add -A && gear-commit && gear-create-tag`, затем
+   `~/claude-desktop/git/RPM/build-gear.sh onlyoffice-desktopeditors`.
+
+### Проверка
+
 Проверка нового пакета в hasher (вывод ldd должен быть пустым):
 
 ```bash
