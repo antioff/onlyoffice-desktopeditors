@@ -15,9 +15,12 @@
 # -------------------------------------------------------------------------
 #
 # Как устроена перепаковка:
-#  - файлы официального rpm ставятся как есть: программа целиком в
-#    /opt/onlyoffice (свои Qt 5.9, ICU, CEF/Chromium, шрифты, словари),
-#    в системе только /usr/bin, ярлык, значки, документация и лицензии;
+#  - файлы официального rpm ставятся в /opt/onlyoffice, в системе только
+#    /usr/bin, ярлык, значки, документация и лицензии;
+#  - встроенные Qt 5.9 с плагинами и его ICU 52, словари 45 языков
+#    заменяются системными (скрипт unbundle.sh, Source1, подробно в нём):
+#    пакет меньше примерно на 300 МБ, библиотеки обновляются с системой.
+#    Свои остаются CEF/Chromium, libhunspell и библиотеки ONLYOFFICE;
 #  - /usr/lib/.build-id (ссылки отладочной информации в стиле RHEL) не
 #    ставятся: в ALT они не используются, отладочных пакетов к ним нет;
 #  - зависимости от системных библиотек (GTK, NSS, X11, GStreamer...)
@@ -43,7 +46,7 @@ Name: onlyoffice-desktopeditors
 # с epm-пакетом сочли бы наш пакет более старым
 Epoch: 100
 Version: %upver
-Release: alt2.u%uprel
+Release: alt3.u%uprel
 Summary: ONLYOFFICE Desktop Editors (repacked official build)
 License: AGPL-3.0
 Group: Office
@@ -53,6 +56,8 @@ ExclusiveArch: x86_64
 
 # официальный rpm с download.onlyoffice.com (files/ в git)
 Source0: onlyoffice-desktopeditors.x86_64.rpm
+# замена встроенных библиотек и словарей системными
+Source1: unbundle.sh
 
 # cpio для распаковки официального rpm (rpm2cpio есть в сборочной среде)
 BuildRequires: cpio
@@ -67,6 +72,11 @@ AutoReqProv: no
 # шрифты, метрически совместимые с Times/Arial/Courier (Liberation) и
 # DejaVu: без них документы MS Office выглядят с чужими шрифтами
 Requires: fonts-ttf-liberation fonts-ttf-dejavu
+# системный Qt 5 вместо встроенного: плагины (xcb, тема GTK3, картинки,
+# SVG, GStreamer для видео в презентациях) автоматика по ELF не видит
+Requires: libqt5-gui libqt5-svg libqt5-multimedia qt5-imageformats
+# словари проверки орфографии и переносов вместо встроенных (ru, en)
+Requires: hunspell-ru-lebedev hunspell-en_US hyphen-ru hyphen-en
 # системные библиотеки, нужные программам ONLYOFFICE; список пишет
 # ./update-sources.sh (NEEDED минус свои библиотеки пакета), не править руками
 # BEGIN auto requires
@@ -81,23 +91,13 @@ Requires: libdbus-1.so.3()(64bit)
 Requires: libdl.so.2()(64bit)
 Requires: libdrm.so.2()(64bit)
 Requires: libexpat.so.1()(64bit)
-Requires: libfontconfig.so.1()(64bit)
-Requires: libfreetype.so.6()(64bit)
 Requires: libgbm.so.1()(64bit)
 Requires: libgcc_s.so.1()(64bit)
 Requires: libgdk-3.so.0()(64bit)
 Requires: libgio-2.0.so.0()(64bit)
 Requires: libglib-2.0.so.0()(64bit)
-Requires: libGL.so.1()(64bit)
 Requires: libgobject-2.0.so.0()(64bit)
-Requires: libgstapp-1.0.so.0()(64bit)
-Requires: libgstaudio-1.0.so.0()(64bit)
-Requires: libgstbase-1.0.so.0()(64bit)
-Requires: libgstpbutils-1.0.so.0()(64bit)
-Requires: libgstreamer-1.0.so.0()(64bit)
-Requires: libgstvideo-1.0.so.0()(64bit)
 Requires: libgtk-3.so.0()(64bit)
-Requires: libICE.so.6()(64bit)
 Requires: libm.so.6()(64bit)
 Requires: libnotify.so.4()(64bit)
 Requires: libnspr4.so()(64bit)
@@ -105,23 +105,24 @@ Requires: libnss3.so()(64bit)
 Requires: libnssutil3.so()(64bit)
 Requires: libpango-1.0.so.0()(64bit)
 Requires: libpthread.so.0()(64bit)
-Requires: libpulse.so.0()(64bit)
-Requires: libQt5Qml.so.5()(64bit)
-Requires: libQt5Quick.so.5()(64bit)
+Requires: libQt5Core.so.5()(64bit)
+Requires: libQt5DBus.so.5()(64bit)
+Requires: libQt5Gui.so.5()(64bit)
+Requires: libQt5Multimedia.so.5()(64bit)
+Requires: libQt5MultimediaWidgets.so.5()(64bit)
+Requires: libQt5PrintSupport.so.5()(64bit)
+Requires: libQt5Svg.so.5()(64bit)
+Requires: libQt5Widgets.so.5()(64bit)
+Requires: libQt5X11Extras.so.5()(64bit)
 Requires: libsmime3.so()(64bit)
-Requires: libSM.so.6()(64bit)
-Requires: libstdc++.so.6()(64bit)
 Requires: libX11.so.6()(64bit)
 Requires: libX11-xcb.so.1()(64bit)
-Requires: libxcb-glx.so.0()(64bit)
 Requires: libxcb-shape.so.0()(64bit)
 Requires: libxcb.so.1()(64bit)
-Requires: libxcb-xfixes.so.0()(64bit)
 Requires: libXcomposite.so.1()(64bit)
 Requires: libXdamage.so.1()(64bit)
 Requires: libXext.so.6()(64bit)
 Requires: libXfixes.so.3()(64bit)
-Requires: libXi.so.6()(64bit)
 Requires: libxkbcommon.so.0()(64bit)
 Requires: libxkbcommon-x11.so.0()(64bit)
 Requires: libXrandr.so.2()(64bit)
@@ -139,6 +140,8 @@ cd %buildroot
 rpm2cpio %SOURCE0 | cpio -idm --quiet
 # ссылки .build-id в стиле RHEL не нужны (см. шапку)
 rm -rf %buildroot/usr/lib/.build-id
+# встроенные Qt, ICU, словари -> системные
+sh %SOURCE1 %buildroot
 
 %files
 # всё, что ставит официальный rpm (без .build-id)
@@ -151,6 +154,10 @@ rm -rf %buildroot/usr/lib/.build-id
 /usr/share/licenses/onlyoffice-desktopeditors
 
 %changelog
+* Fri Dec 18 2026 antioff <nobody@altlinux.org> 100:10.0.0-alt3.u169
+- use system Qt 5.15 and hunspell/hyphen dictionaries (ru, en)
+  instead of the bundled ones (unbundle.sh)
+
 * Fri Dec 18 2026 antioff <nobody@altlinux.org> 100:10.0.0-alt2.u169
 - own repack instead of copying epm: library requires computed from the
   official rpm by update-sources.sh, no desktop file edits

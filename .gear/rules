@@ -1,5 +1,7 @@
 # Правила gear для onlyoffice-desktopeditors (AfLinux).
 # Официальный rpm ONLYOFFICE (собран под RHEL/el7) лежит в files/ как есть
 # и идёт в src.rpm без изменений (Source0 в spec); перепаковка под ALT
-# делается в %install spec (так же, как это делает epm repack).
+# делается в install-секции spec и скриптом unbundle.sh.
 copy: files/onlyoffice-desktopeditors.x86_64.rpm
+# скрипт замены встроенных библиотек и словарей системными (Source1)
+copy: unbundle.sh
