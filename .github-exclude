@@ -1,0 +1,4 @@
+# Не выкладывать на GitHub (файлы больше 100 МБ, предел GitHub);
+# зеркало собирает ../push-github.sh из истории без этих путей,
+# при сборке клона с GitHub их скачивает fetch-sources.sh.
+files/onlyoffice-desktopeditors.x86_64.rpm

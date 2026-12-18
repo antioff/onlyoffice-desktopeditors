@@ -49,6 +49,9 @@ Qt 5.15 (libqxcb из /usr/lib64/qt5/plugins), открывает окно и в
 | `unbundle.sh` | замена встроенных библиотек и словарей системными (Source1) |
 | `update-sources.sh` | скачать свежий rpm, обновить spec, пересчитать зависимости (`-c`: ещё коммит, тег, сборка) |
 | `.gear/rules` | rpm копируется в src.rpm (Source0) |
+| `files/onlyoffice-desktopeditors.x86_64.rpm.sha256` | sha256 официального rpm текущей версии (пишет `update-sources.sh`) |
+| `fetch-sources.sh` | скачать официальный rpm, если его нет в `files/` (клон с GitHub) |
+| `.github-exclude` | что не выкладывается на GitHub (rpm больше 100 МБ) |
 
 Текущий официальный rpm: 10.0.0-169.el7,
 sha256 `2572599736765cef388f9a16aa8e89706919e2421c67d3b2db180c18db49c6bf`.
@@ -68,6 +71,28 @@ cp ~/hasher_p11/repo/x86_64/RPMS.hasher/onlyoffice-desktopeditors-*.rpm ~/claude
 cp ~/hasher_p11/repo/SRPMS.hasher/onlyoffice-desktopeditors-*.src.rpm ~/claude-desktop/repo/srpm/
 genbasedir --bloat --topdir=$HOME/claude-desktop/repo x86_64 aflinux
 ```
+
+## Зеркало на GitHub
+
+Публичный репозиторий https://github.com/antioff/onlyoffice-desktopeditors
+(remote `github`). Официальный rpm весит 291 МБ (внутри libcef.so на
+313 МБ), а GitHub не принимает файлы больше 100 МБ, поэтому туда уходит
+только упаковка: `../push-github.sh` строит копию истории без путей из
+`.github-exclude` (в `~/claude-desktop/git/github-filtered/`) и пушит её
+ветки и теги. Здесь, локально, rpm остаётся в истории как был.
+
+Пуш идёт сам после каждой `build-gear.sh` (а значит и после
+`./update-sources.sh -c`); после одного только `gear-create-tag` без сборки:
+
+```bash
+~/claude-desktop/git/RPM/push-github.sh onlyoffice-desktopeditors
+```
+
+Сборка из клона с GitHub: `build-gear.sh` видит `fetch-sources.sh`, тот
+скачивает rpm версии из spec (релизы ONLYOFFICE на GitHub, запасной путь
+download.onlyoffice.com), сверяет sha256 с `files/*.sha256`, кладёт файл
+в индекс git, сборка идёт через `gear --commit`, после неё файл убирается
+из индекса (коммитить его в клоне не нужно, `.gitignore` скрывает его).
 
 ## Обновление на новую версию ONLYOFFICE
 
@@ -111,7 +136,8 @@ gear-create-tag                             # тег <Version>-<Release>, нап
    библиотеки самого пакета (так считает функция `gen_requires` в
    `update-sources.sh`, проще всего запустить `./update-sources.sh -r`).
 4. `add_changelog -e "- ONLYOFFICE <версия>-<сборка>" onlyoffice-desktopeditors.spec`,
-   версия и sha256 в этом README.
+   версия и sha256 в этом README и в `files/onlyoffice-desktopeditors.x86_64.rpm.sha256`
+   (`sha256sum files/onlyoffice-desktopeditors.x86_64.rpm | sed 's|files/||' > files/onlyoffice-desktopeditors.x86_64.rpm.sha256`).
 5. `git add -A && gear-commit && gear-create-tag`, затем
    `~/claude-desktop/git/RPM/build-gear.sh onlyoffice-desktopeditors`.
 

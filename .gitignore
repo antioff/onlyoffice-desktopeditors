@@ -1,0 +1,3 @@
+# Официальный rpm на GitHub не выкладывается (см. .github-exclude);
+# в клоне с GitHub его скачивает fetch-sources.sh, он не должен мешать git status.
+/files/*.rpm

@@ -141,6 +141,8 @@ fi
 # новый rpm в files/ и sha256 для README
 cp -f "$FILE" "$DST"
 SUM="$(sha256sum "$DST" | cut -d' ' -f1)"
+# сумма для fetch-sources.sh (им клон с GitHub, где rpm нет, скачивает файл)
+echo "$SUM  onlyoffice-desktopeditors.x86_64.rpm" > "$DST.sha256"
 # версия и сборка в spec, Release снова alt1 для новой версии ONLYOFFICE
 sed -i "s/^%define upver .*/%define upver $NV/; s/^%define uprel .*/%define uprel $NR/; s/^Release: .*/Release: alt1.u%uprel/" "$SPEC"
 # системные библиотеки новой версии и проверка ICU 74
