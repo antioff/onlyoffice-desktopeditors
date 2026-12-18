@@ -1,23 +1,19 @@
 # onlyoffice-desktopeditors: gear-репозиторий ONLYOFFICE Desktop Editors для AfLinux
 
 В ALT p11 этого пакета нет. Официальный rpm ONLYOFFICE (собран под
-RHEL/el7) перепаковывается под ALT в `%install` spec теми же правками, что
-делает `epm repack` (eepm, `/etc/eepm/repack.d/onlyoffice-desktopeditors.sh`
-и `generic.sh`). Раньше пакет делался командой `epm repack`
-(`mkimage-profiles/afalina/onlyoffice/build.sh`), с 18.12.2026 через gear.
+RHEL/el7) хранится в git как есть, spec ставит его файлы без изменений
+(программа целиком в `/opt/onlyoffice` со своими Qt, ICU, CEF, шрифтами и
+словарями). До 18.12.2026 пакет делался командой `epm repack`, теперь
+своей перепаковкой (подробно в шапке spec):
 
-Что меняется по сравнению с официальным rpm (подробно в шапке spec):
-
-- выброшен `/usr/lib/.build-id`;
-- в ярлыке `Exec=onlyoffice-desktopeditors` без `/usr/bin`;
-- шаблоны с `[ ]` в имени переименовываются (в 10.0 таких нет);
-- не переносится postun RHEL;
-- зависимости заданы явно (55 системных библиотек, как вычислил epm, плюс
-  `fonts-ttf-liberation`, `fonts-ttf-dejavu`), автопоиск выключен;
-- `Epoch: 100`, как у epm-пакета, чтобы обновление шло поверх него.
-
-Отличие от epm-сборки: нет файла `dictionaries/sl_SI/hyph_sl_SI.dic.bak`
-(резервная копия словаря, её убирает стандартная очистка сборки ALT).
+- не ставится `/usr/lib/.build-id` (служебные ссылки RHEL);
+- зависимости от системных библиотек вычисляет `./update-sources.sh` из
+  самих файлов rpm (NEEDED всех ELF минус свои библиотеки пакета) и
+  записывает в spec между строками `BEGIN/END auto requires`; плюс шрифты
+  `fonts-ttf-liberation`, `fonts-ttf-dejavu`;
+- `AutoReqProv: no`: автоматика ALT не подходит (модули Qt собраны без
+  RPATH, внутренние libQt5* нельзя объявлять как предоставляемые);
+- `Epoch: 100`, как у прежнего epm-пакета, чтобы обновление шло поверх него.
 
 В установщике пакет ставит группа «Приложения → Офис → OnlyOffice»
 (`pkg.in/lists/afalina/apps/office/onlyoffice`).
@@ -28,6 +24,7 @@ RHEL/el7) перепаковывается под ALT в `%install` spec тем�
 |---|---|
 | `onlyoffice-desktopeditors.spec` | spec перепаковки, подробные комментарии |
 | `files/onlyoffice-desktopeditors.x86_64.rpm` | официальный rpm как есть |
+| `update-sources.sh` | скачать свежий rpm, обновить spec, пересчитать зависимости (`-c`: ещё коммит, тег, сборка) |
 | `.gear/rules` | rpm копируется в src.rpm (Source0) |
 
 Текущий официальный rpm: 10.0.0-169.el7,
@@ -51,53 +48,41 @@ genbasedir --bloat --topdir=$HOME/claude-desktop/repo x86_64 aflinux
 
 ## Обновление на новую версию ONLYOFFICE
 
-1. Скачать (около 290 МБ):
-   ```bash
-   cd ~/Загрузки
-   curl -fLO https://download.onlyoffice.com/install/desktop/editors/linux/onlyoffice-desktopeditors.x86_64.rpm
-   rpm -qp --qf '%{VERSION}-%{RELEASE}\n' onlyoffice-desktopeditors.x86_64.rpm
-   sha256sum onlyoffice-desktopeditors.x86_64.rpm
-   ```
-2. Заменить файл в репозитории:
-   ```bash
-   cd ~/claude-desktop/git/RPM/onlyoffice-desktopeditors
-   cp ~/Загрузки/onlyoffice-desktopeditors.x86_64.rpm files/
-   ```
-3. В spec: `upver` и `uprel` из шага 1, `Release: alt1.u%uprel`, запись:
-   ```bash
-   add_changelog -e "- ONLYOFFICE <версия>-<сборка>" onlyoffice-desktopeditors.spec
-   ```
-   (в записи эпоха 100: `100:<версия>-alt1.u<сборка>`).
-4. Проверить, не поменялось ли что-то, что правит epm: сравнить
-   `/etc/eepm/repack.d/onlyoffice-desktopeditors.sh` из свежего eepm с шапкой
-   spec; сравнить зависимости:
-   ```bash
-   rpm -qp --requires files/onlyoffice-desktopeditors.x86_64.rpm
-   ```
-   Надёжный способ получить список библиотек для `Requires:`: один раз
-   выполнить `epm repack --auto files/onlyoffice-desktopeditors.x86_64.rpm` во
-   временном каталоге и взять `rpm -qp --requires` получившегося пакета
-   (строки `lib...`).
-5. Пробная сборка: `COMMIT=1 ~/claude-desktop/git/RPM/build-gear.sh onlyoffice-desktopeditors`.
-   Проверка в hasher:
-   ```bash
-   hsh --initroot-only --apt-config=$HOME/apt/apt.conf.p11.x86_64 --no-sisyphus-check ~/hasher_p11
-   hsh-install ~/hasher_p11 ~/claude-desktop/repo/x86_64/RPMS.aflinux/onlyoffice-desktopeditors-*.rpm
-   hsh-run --mountpoints=/proc ~/hasher_p11 -- sh -c 'ldd /opt/onlyoffice/desktopeditors/DesktopEditors | grep "not found"'
-   ```
-   (вывод должен быть пустым).
-6. Коммит, тег, чистая сборка:
-   ```bash
-   git add -A
-   gear-commit
-   gear-create-tag
-   ~/claude-desktop/git/RPM/build-gear.sh onlyoffice-desktopeditors
-   ```
-7. В образ пакет попадёт при следующей пересборке ISO (только по команде Антона).
+Одной командой (скачать, обновить spec и README, пересчитать зависимости,
+gear-commit, gear-create-tag, собрать и выложить в `~/claude-desktop/repo`):
 
-Правка только spec при том же rpm: Release `alt1.u169` → `alt2.u169`,
-add_changelog, коммит, тег, сборка. Ошибочный тег: `git tag -d <тег>`,
-исправить, `gear-create-tag -f`.
+```bash
+cd ~/claude-desktop/git/RPM/onlyoffice-desktopeditors
+./update-sources.sh -c
+```
+
+Если версия на сайте та же, скрипт напишет `already up to date` и ничего не
+тронет. Без `-c` скрипт только обновит файлы, дальше руками:
+
+```bash
+git diff onlyoffice-desktopeditors.spec     # что поменялось, особенно auto requires
+git add -A
+gear-commit
+gear-create-tag                             # тег <Version>-<Release>, например 10.1.0-alt1.u12
+~/claude-desktop/git/RPM/build-gear.sh onlyoffice-desktopeditors
+```
+
+Уже скачанный rpm: `./update-sources.sh -f ~/Загрузки/onlyoffice-desktopeditors.x86_64.rpm`.
+Только пересчитать зависимости по текущему `files/*.rpm`: `./update-sources.sh -r`.
+
+Проверка нового пакета в hasher (вывод ldd должен быть пустым):
+
+```bash
+hsh --initroot-only --apt-config=$HOME/apt/apt.conf.p11.x86_64 --no-sisyphus-check ~/hasher_p11
+hsh-install ~/hasher_p11 ~/claude-desktop/repo/x86_64/RPMS.aflinux/onlyoffice-desktopeditors-*.rpm
+hsh-run --mountpoints=/proc ~/hasher_p11 -- sh -c 'ldd /opt/onlyoffice/desktopeditors/DesktopEditors | grep "not found"'
+```
+
+В образ новая версия попадёт при следующей пересборке ISO (только по команде Антона).
+
+Правка только spec при том же rpm: Release `alt2.u169` → `alt3.u169`,
+`add_changelog -e "- что изменилось" onlyoffice-desktopeditors.spec`, коммит,
+тег, сборка. Ошибочный тег: `git tag -d <тег>`, исправить, `gear-create-tag -f`.
 
 ## Важно
 

@@ -1,5 +1,5 @@
-# onlyoffice-desktopeditors.spec - ONLYOFFICE Desktop Editors repacked for
-# ALT Linux p11 (AfLinux) from the official rpm (built for RHEL/el7).
+# onlyoffice-desktopeditors.spec - ONLYOFFICE Desktop Editors for ALT Linux
+# p11 (AfLinux), repacked from the official rpm (built for RHEL/el7).
 #
 # NOTE (ASCII header): rpmbuild in ALT checks the beginning of a spec file
 # and refuses it ("does not appear to be a specfile") when it contains
@@ -7,36 +7,34 @@
 # detailed comments in Russian follow below it. Do not shorten it and do
 # not put Russian text above the line of dashes.
 #
-# Replaces "epm repack onlyoffice-desktopeditors.x86_64.rpm": the same
-# changes as eepm's repack.d/onlyoffice-desktopeditors.sh and generic.sh
-# are done in the install section, so the package builds in hasher from
-# gear like all other AfLinux packages.
-#
+# Sources: files/onlyoffice-desktopeditors.x86_64.rpm, refreshed by
+# ./update-sources.sh (downloads the latest official rpm, updates upver and
+# uprel below and adds a changelog entry).
 # Build: ~/claude-desktop/git/RPM/build-gear.sh onlyoffice-desktopeditors
 # Update procedure: README.md in this repository.
 # -------------------------------------------------------------------------
 #
-# Что делает перепаковка (то же, что epm repack):
-#  - файлы официального rpm ставятся как есть (/opt/onlyoffice, /usr/bin,
-#    ярлык, значки, документация и лицензии);
-#  - выбрасывается /usr/lib/.build-id (служебные ссылки сборки RHEL, в ALT
-#    их делает свой debuginfo и они конфликтовали бы с другими пакетами);
-#  - в ярлыке Exec без полного пути /usr/bin (fix_desktop_file в epm);
-#  - шаблоны с квадратными скобками в имени переименовываются (rpmbuild не
-#    принимает такие имена в списке файлов; в 10.0 таких нет, правило на
-#    будущее);
-#  - сценарий postun RHEL (удалял файлы mime, которых в пакете нет) не
-#    переносится;
-#  - зависимости: автоматический поиск выключен (он нашёл бы библиотеки,
-#    которые лежат внутри /opt/onlyoffice), вместо него явный список
-#    системных библиотек ниже: это ровно то, что вычислил epm
-#    (add_libs_requires), плюс шрифты Liberation и DejaVu (их требует
-#    правило epm для ALT: без них документы MS Office плохо выглядят).
+# Как устроена перепаковка:
+#  - файлы официального rpm ставятся как есть: программа целиком в
+#    /opt/onlyoffice (свои Qt 5.9, ICU, CEF/Chromium, шрифты, словари),
+#    в системе только /usr/bin, ярлык, значки, документация и лицензии;
+#  - /usr/lib/.build-id (ссылки отладочной информации в стиле RHEL) не
+#    ставятся: в ALT они не используются, отладочных пакетов к ним нет;
+#  - зависимости от системных библиотек (GTK, NSS, X11, GStreamer...)
+#    вычисляет ./update-sources.sh прямо из файлов официального rpm: все
+#    NEEDED всех ELF-файлов минус библиотеки, которые лежат в самом пакете.
+#    Результат записан между строками BEGIN/END auto requires ниже, руками
+#    его не правят. Автоматика ALT (lib.req) здесь не подходит: модули Qt и
+#    конвертера собраны без RPATH на соседние библиотеки, и она считает их
+#    ненайденными; к тому же ей нужен весь GTK/GStreamer в сборочной среде;
+#  - «предоставляемое» не объявляется (AutoProv no): иначе пакет
+#    «предоставлял» бы свои внутренние libQt5*, libicu* и сбивал apt;
+#  - чужие двоичные файлы не трогаются (strip, debuginfo, проверка ELF).
 #
 # Лицензия AGPLv3 (ONLYOFFICE), сторонние компоненты в 3DPARTYLICENSE.
 # В комментариях spec не пишем знак процента: rpm раскрывает макросы и в них.
 
-# версия и номер сборки официального rpm (rpm -qp --qf ... files/*.rpm)
+# версия и номер сборки официального rpm (их выставляет ./update-sources.sh)
 %define upver 10.0.0
 %define uprel 169
 
@@ -45,7 +43,7 @@ Name: onlyoffice-desktopeditors
 # с epm-пакетом сочли бы наш пакет более старым
 Epoch: 100
 Version: %upver
-Release: alt1.u%uprel
+Release: alt2.u%uprel
 Summary: ONLYOFFICE Desktop Editors (repacked official build)
 License: AGPL-3.0
 Group: Office
@@ -59,35 +57,25 @@ Source0: onlyoffice-desktopeditors.x86_64.rpm
 # cpio для распаковки официального rpm (rpm2cpio есть в сборочной среде)
 BuildRequires: cpio
 
-# зависимости вручную (см. шапку), автоматический поиск выключен
+# зависимости и предоставляемое не ищутся автоматически (см. шапку)
 AutoReqProv: no
 # готовые двоичные файлы ONLYOFFICE не трогать: strip и debuginfo
 # сломали бы их, строгая проверка ELF ругается на чужую сборку
 %brp_strip_none /opt/onlyoffice/*
 %add_debuginfo_skiplist /opt/onlyoffice
 %set_verify_elf_method none
-# шрифты для совместимости с документами MS Office (правило epm для ALT)
+# шрифты, метрически совместимые с Times/Arial/Courier (Liberation) и
+# DejaVu: без них документы MS Office выглядят с чужими шрифтами
 Requires: fonts-ttf-liberation fonts-ttf-dejavu
-# системные библиотеки, которые нужны программам ONLYOFFICE (список epm)
-Requires: libGL.so.1()(64bit)
-Requires: libICE.so.6()(64bit)
-Requires: libQt5Qml.so.5()(64bit)
-Requires: libQt5Quick.so.5()(64bit)
-Requires: libSM.so.6()(64bit)
-Requires: libX11-xcb.so.1()(64bit)
-Requires: libX11.so.6()(64bit)
-Requires: libXcomposite.so.1()(64bit)
-Requires: libXdamage.so.1()(64bit)
-Requires: libXext.so.6()(64bit)
-Requires: libXfixes.so.3()(64bit)
-Requires: libXi.so.6()(64bit)
-Requires: libXrandr.so.2()(64bit)
+# системные библиотеки, нужные программам ONLYOFFICE; список пишет
+# ./update-sources.sh (NEEDED минус свои библиотеки пакета), не править руками
+# BEGIN auto requires
 Requires: libasound.so.2()(64bit)
 Requires: libatk-1.0.so.0()(64bit)
 Requires: libatk-bridge-2.0.so.0()(64bit)
 Requires: libatspi.so.0()(64bit)
-Requires: libc.so.6()(64bit)
 Requires: libcairo.so.2()(64bit)
+Requires: libc.so.6()(64bit)
 Requires: libcups.so.2()(64bit)
 Requires: libdbus-1.so.3()(64bit)
 Requires: libdl.so.2()(64bit)
@@ -100,6 +88,7 @@ Requires: libgcc_s.so.1()(64bit)
 Requires: libgdk-3.so.0()(64bit)
 Requires: libgio-2.0.so.0()(64bit)
 Requires: libglib-2.0.so.0()(64bit)
+Requires: libGL.so.1()(64bit)
 Requires: libgobject-2.0.so.0()(64bit)
 Requires: libgstapp-1.0.so.0()(64bit)
 Requires: libgstaudio-1.0.so.0()(64bit)
@@ -108,6 +97,7 @@ Requires: libgstpbutils-1.0.so.0()(64bit)
 Requires: libgstreamer-1.0.so.0()(64bit)
 Requires: libgstvideo-1.0.so.0()(64bit)
 Requires: libgtk-3.so.0()(64bit)
+Requires: libICE.so.6()(64bit)
 Requires: libm.so.6()(64bit)
 Requires: libnotify.so.4()(64bit)
 Requires: libnspr4.so()(64bit)
@@ -116,35 +106,39 @@ Requires: libnssutil3.so()(64bit)
 Requires: libpango-1.0.so.0()(64bit)
 Requires: libpthread.so.0()(64bit)
 Requires: libpulse.so.0()(64bit)
+Requires: libQt5Qml.so.5()(64bit)
+Requires: libQt5Quick.so.5()(64bit)
 Requires: libsmime3.so()(64bit)
+Requires: libSM.so.6()(64bit)
 Requires: libstdc++.so.6()(64bit)
+Requires: libX11.so.6()(64bit)
+Requires: libX11-xcb.so.1()(64bit)
 Requires: libxcb-glx.so.0()(64bit)
 Requires: libxcb-shape.so.0()(64bit)
-Requires: libxcb-xfixes.so.0()(64bit)
 Requires: libxcb.so.1()(64bit)
-Requires: libxkbcommon-x11.so.0()(64bit)
+Requires: libxcb-xfixes.so.0()(64bit)
+Requires: libXcomposite.so.1()(64bit)
+Requires: libXdamage.so.1()(64bit)
+Requires: libXext.so.6()(64bit)
+Requires: libXfixes.so.3()(64bit)
+Requires: libXi.so.6()(64bit)
 Requires: libxkbcommon.so.0()(64bit)
+Requires: libxkbcommon-x11.so.0()(64bit)
+Requires: libXrandr.so.2()(64bit)
+# END auto requires
 
 %description
 ONLYOFFICE Desktop Editors %upver: editors for text documents, spreadsheets,
 presentations, PDF files and PDF forms. The official rpm (built for RHEL)
-is repacked for ALT Linux the same way as "epm repack" does it.
+is repacked for ALT Linux; the program is kept as is in /opt/onlyoffice.
 
 %install
 # распаковать официальный rpm прямо в buildroot
 mkdir -p %buildroot
 cd %buildroot
 rpm2cpio %SOURCE0 | cpio -idm --quiet
-# служебные ссылки .build-id сборки RHEL не нужны
+# ссылки .build-id в стиле RHEL не нужны (см. шапку)
 rm -rf %buildroot/usr/lib/.build-id
-# ярлык: Exec без полного пути, как делает epm (fix_desktop_file)
-sed -i 's|^Exec=/usr/bin/onlyoffice-desktopeditors|Exec=onlyoffice-desktopeditors|' \
-	%buildroot%_desktopdir/onlyoffice-desktopeditors.desktop
-# шаблоны с [ или ] в имени переименовать (rpmbuild не принимает их в files)
-find %buildroot/opt/onlyoffice/desktopeditors/converter/templates -name '*[][]*' |
-while read -r f; do
-	mv "$f" "$(dirname "$f")/$(basename "$f" | tr -d '[]')"
-done
 
 %files
 # всё, что ставит официальный rpm (без .build-id)
@@ -157,6 +151,10 @@ done
 /usr/share/licenses/onlyoffice-desktopeditors
 
 %changelog
+* Fri Dec 18 2026 antioff <nobody@altlinux.org> 100:10.0.0-alt2.u169
+- own repack instead of copying epm: library requires computed from the
+  official rpm by update-sources.sh, no desktop file edits
+
 * Fri Dec 18 2026 antioff <nobody@altlinux.org> 100:10.0.0-alt1.u169
 - repack official ONLYOFFICE Desktop Editors 10.0.0-169 with gear
   (same changes as epm repack), replaces 10.0.0-epm1.repacked.170
