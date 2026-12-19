@@ -10,7 +10,7 @@
 # Sources: files/onlyoffice-desktopeditors.x86_64.rpm, refreshed by
 # ./update-sources.sh (downloads the latest official rpm, updates upver and
 # uprel below and adds a changelog entry).
-# Build: ~/claude-desktop/git/RPM/build-gear.sh onlyoffice-desktopeditors
+# Build: ~/aflinux/git/RPM/build-gear.sh onlyoffice-desktopeditors
 # Update procedure: README.md in this repository.
 # -------------------------------------------------------------------------
 #

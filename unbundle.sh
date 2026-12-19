@@ -33,7 +33,7 @@
 # SYSTEM_ICU=1: убрать и ICU 74 конвертера (системный libicu74). Включать,
 # когда ./update-sources.sh -i (он же сам при каждом обновлении) пишет
 # «system ICU 74: possible»: значит, libstdc++ ветки уже содержит всё, что
-# ONLYOFFICE берёт из встроенной ICU. Антон (18.12.2026): по мере обновления
+# ONLYOFFICE берёт из встроенной ICU. По мере обновления
 # ALT проверять, нельзя ли перейти на системный ICU 74.
 SYSTEM_ICU="${SYSTEM_ICU:-0}"
 R="${1:?usage: unbundle.sh ROOT}"

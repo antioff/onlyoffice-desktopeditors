@@ -10,7 +10,7 @@
 #     Release: alt1.u<сборка>, добавляет запись в changelog и заново
 #     вычисляет список системных библиотек (блок auto requires в spec);
 #  5) с ключом -c ещё и коммитит (gear-commit), ставит тег (gear-create-tag)
-#     и собирает пакет с выкладкой в ~/claude-desktop/repo (build-gear.sh).
+#     и собирает пакет с выкладкой в ~/aflinux/repo (build-gear.sh).
 #
 # Запуск из любого каталога:
 #   ./update-sources.sh          скачать, обновить spec, дальше руками

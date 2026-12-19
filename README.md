@@ -14,7 +14,7 @@ RHEL/el7) хранится в git как есть; spec ставит его фа
 | libhunspell.so | остаётся | своя сборка без версии в имени, системная `libhunspell-1.7.so.0` |
 | библиотеки ONLYOFFICE (конвертер, documentscore) | остаются | свои |
 
-Правило Антона (18.12.2026): всегда использовать системные пакеты, где
+Всегда использовать системные пакеты, где
 можно, и при каждом обновлении ONLYOFFICE или ALT проверять, нельзя ли
 заменить ещё что-то (прежде всего ICU 74: `./update-sources.sh -i`, при
 «possible» включить `SYSTEM_ICU=1` в `unbundle.sh`, пересобрать и проверить
@@ -59,17 +59,17 @@ sha256 `2572599736765cef388f9a16aa8e89706919e2421c67d3b2db180c18db49c6bf`.
 ## Сборка и выкладка
 
 ```bash
-~/claude-desktop/git/RPM/build-gear.sh onlyoffice-desktopeditors
+~/aflinux/git/RPM/build-gear.sh onlyoffice-desktopeditors
 ```
 
 Вручную:
 
 ```bash
-cd ~/claude-desktop/git/RPM/onlyoffice-desktopeditors
+cd ~/aflinux/git/RPM/onlyoffice-desktopeditors
 gear --hasher -- hsh --apt-config=$HOME/apt/apt.conf.p11.x86_64 --no-sisyphus-check ~/hasher_p11
-cp ~/hasher_p11/repo/x86_64/RPMS.hasher/onlyoffice-desktopeditors-*.rpm ~/claude-desktop/repo/x86_64/RPMS.aflinux/
-cp ~/hasher_p11/repo/SRPMS.hasher/onlyoffice-desktopeditors-*.src.rpm ~/claude-desktop/repo/srpm/
-genbasedir --bloat --topdir=$HOME/claude-desktop/repo x86_64 aflinux
+cp ~/hasher_p11/repo/x86_64/RPMS.hasher/onlyoffice-desktopeditors-*.rpm ~/aflinux/repo/x86_64/RPMS.aflinux/
+cp ~/hasher_p11/repo/SRPMS.hasher/onlyoffice-desktopeditors-*.src.rpm ~/aflinux/repo/srpm/
+genbasedir --bloat --topdir=$HOME/aflinux/repo x86_64 aflinux
 ```
 
 ## Зеркало на GitHub
@@ -78,14 +78,14 @@ genbasedir --bloat --topdir=$HOME/claude-desktop/repo x86_64 aflinux
 (remote `github`). Официальный rpm весит 291 МБ (внутри libcef.so на
 313 МБ), а GitHub не принимает файлы больше 100 МБ, поэтому туда уходит
 только упаковка: `../push-github.sh` строит копию истории без путей из
-`.github-exclude` (в `~/claude-desktop/git/github-filtered/`) и пушит её
+`.github-exclude` (в `~/aflinux/git/github-filtered/`) и пушит её
 ветки и теги. Здесь, локально, rpm остаётся в истории как был.
 
 Пуш идёт сам после каждой `build-gear.sh` (а значит и после
 `./update-sources.sh -c`); после одного только `gear-create-tag` без сборки:
 
 ```bash
-~/claude-desktop/git/RPM/push-github.sh onlyoffice-desktopeditors
+~/aflinux/git/RPM/push-github.sh onlyoffice-desktopeditors
 ```
 
 Сборка из клона с GitHub: `build-gear.sh` видит `fetch-sources.sh`, тот
@@ -97,10 +97,10 @@ download.onlyoffice.com), сверяет sha256 с `files/*.sha256`, кладё�
 ## Обновление на новую версию ONLYOFFICE
 
 Одной командой (скачать, обновить spec и README, пересчитать зависимости,
-gear-commit, gear-create-tag, собрать и выложить в `~/claude-desktop/repo`):
+gear-commit, gear-create-tag, собрать и выложить в `~/aflinux/repo`):
 
 ```bash
-cd ~/claude-desktop/git/RPM/onlyoffice-desktopeditors
+cd ~/aflinux/git/RPM/onlyoffice-desktopeditors
 ./update-sources.sh -c
 ```
 
@@ -114,7 +114,7 @@ git diff onlyoffice-desktopeditors.spec     # что поменялось, ос�
 git add -A
 gear-commit
 gear-create-tag                             # тег <Version>-<Release>, например 10.1.0-alt1.u12
-~/claude-desktop/git/RPM/build-gear.sh onlyoffice-desktopeditors
+~/aflinux/git/RPM/build-gear.sh onlyoffice-desktopeditors
 ```
 
 Уже скачанный rpm: `./update-sources.sh -f ~/Загрузки/onlyoffice-desktopeditors.x86_64.rpm`.
@@ -139,7 +139,7 @@ gear-create-tag                             # тег <Version>-<Release>, нап
    версия и sha256 в этом README и в `files/onlyoffice-desktopeditors.x86_64.rpm.sha256`
    (`sha256sum files/onlyoffice-desktopeditors.x86_64.rpm | sed 's|files/||' > files/onlyoffice-desktopeditors.x86_64.rpm.sha256`).
 5. `git add -A && gear-commit && gear-create-tag`, затем
-   `~/claude-desktop/git/RPM/build-gear.sh onlyoffice-desktopeditors`.
+   `~/aflinux/git/RPM/build-gear.sh onlyoffice-desktopeditors`.
 
 ### Проверка
 
@@ -147,11 +147,11 @@ gear-create-tag                             # тег <Version>-<Release>, нап
 
 ```bash
 hsh --initroot-only --apt-config=$HOME/apt/apt.conf.p11.x86_64 --no-sisyphus-check ~/hasher_p11
-hsh-install ~/hasher_p11 ~/claude-desktop/repo/x86_64/RPMS.aflinux/onlyoffice-desktopeditors-*.rpm
+hsh-install ~/hasher_p11 ~/aflinux/repo/x86_64/RPMS.aflinux/onlyoffice-desktopeditors-*.rpm
 hsh-run --mountpoints=/proc ~/hasher_p11 -- sh -c 'ldd /opt/onlyoffice/desktopeditors/DesktopEditors | grep "not found"'
 ```
 
-В образ новая версия попадёт при следующей пересборке ISO (только по команде Антона).
+В образ новая версия попадёт при следующей пересборке ISO.
 
 Правка только spec при том же rpm: Release `alt2.u169` → `alt3.u169`,
 `add_changelog -e "- что изменилось" onlyoffice-desktopeditors.spec`, коммит,
