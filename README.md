@@ -1,4 +1,4 @@
-# onlyoffice-desktopeditors: gear-репозиторий ONLYOFFICE Desktop Editors для AfLinux
+# onlyoffice-desktopeditors: gear-репозиторий ONLYOFFICE Desktop Editors для AltLinux
 
 В ALT p11 этого пакета нет. Официальный rpm ONLYOFFICE (собран под
 RHEL/el7) хранится в git как есть; spec ставит его файлы в `/opt/onlyoffice`
