@@ -65,7 +65,10 @@ gen_requires()
 		sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sort -u > "$T/needed"
 	{ while read -r f; do readelf -d "$f" 2>/dev/null; done < "$T/elf" |
 		sed -n 's/.*(SONAME).*\[\(.*\)\]/\1/p'
-	  xargs -a "$T/elf" -n1 basename; } | sort -u > "$T/provided"
+	  xargs -a "$T/elf" -n1 basename
+	  # ссылки на системные библиотеки (unbundle.sh): нужные пакеты
+	  # вписаны в Requires руками
+	  find "$T/x" -type l -name '*.so*' -printf '%f\n'; } | sort -u > "$T/provided"
 	comm -23 "$T/needed" "$T/provided" | grep -v '^ld-linux' |
 		sed 's/^/Requires: /; s/$/()(64bit)/' > "$T/req"
 	# заменить строки между маркерами

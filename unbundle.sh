@@ -18,7 +18,11 @@
 #  - словари hunspell и правила переносов 45 языков (220 МБ) -> только
 #    ru_RU и en_US, файлы .aff/.dic/hyph_* это ссылки на системные словари
 #    (hunspell-ru-lebedev, hunspell-en_US, hyphen-ru, hyphen-en); описания
-#    .json ONLYOFFICE остаются свои.
+#    .json ONLYOFFICE остаются свои;
+#  - libhunspell.so -> ссылка на системную libhunspell.so.2 (пакет
+#    libhunspell): documentscore берёт из неё 5 функций C API Hunspell_*;
+#  - libvulkan.so.1 -> ссылка на системный загрузчик Vulkan (libvulkan1):
+#    CEF открывает его по пути из своего каталога.
 # Остаётся встроенным ICU 74 конвертера (converter/libicu*.so.74), хотя в p11
 # есть libicu74: ONLYOFFICE собран GCC 14 со статической libstdc++, и
 # встроенная libicuuc.so.74 вдобавок экспортирует внутренние символы
@@ -26,10 +30,9 @@
 # ...), которых нет в libstdc++ p11 (GCC 13.2). libascdocumentscore.so
 # берёт их именно оттуда; с системной ICU программа падает при запуске
 # («symbol lookup error», проверено 18.12.2026).
-# Также встроенными остаются CEF/Chromium (libcef, libEGL, libGLESv2, swiftshader,
-# libvulkan: привязаны к своей версии), libhunspell.so (своя сборка без
-# версии в имени, системная называется libhunspell-1.7.so.0) и собственные
-# библиотеки ONLYOFFICE (конвертер, documentscore).
+# Также встроенными остаются CEF/Chromium (libcef, libEGL, libGLESv2,
+# swiftshader: привязаны к своей версии) и собственные библиотеки
+# ONLYOFFICE (конвертер, documentscore).
 # SYSTEM_ICU=1: убрать и ICU 74 конвертера (системный libicu74). Включать,
 # когда ./update-sources.sh -i (он же сам при каждом обновлении) пишет
 # «system ICU 74: possible»: значит, libstdc++ ветки уже содержит всё, что
@@ -49,6 +52,12 @@ done
 
 # ICU 74 конвертера: только когда это проверено (см. SYSTEM_ICU выше)
 [ "$SYSTEM_ICU" != 1 ] || rm -f "$D"/converter/libicu*.so.74
+
+# hunspell и загрузчик Vulkan: ссылки на системные (имена прежние)
+for l in libhunspell.so:libhunspell.so.2 libvulkan.so.1:libvulkan.so.1; do
+	[ -e "$D/${l%%:*}" ] || { echo "no $D/${l%%:*}" >&2; exit 1; }
+	ln -sfn "../../../usr/lib64/${l##*:}" "$D/${l%%:*}"
+done
 
 # словари: оставить ru_RU и en_US, файлы словарей ссылками на системные
 for d in "$D"/dictionaries/*/; do

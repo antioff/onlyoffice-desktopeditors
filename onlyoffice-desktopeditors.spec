@@ -46,7 +46,7 @@ Name: onlyoffice-desktopeditors
 # с epm-пакетом сочли бы наш пакет более старым
 Epoch: 100
 Version: %upver
-Release: alt3.u%uprel
+Release: alt4.u%uprel
 Summary: ONLYOFFICE Desktop Editors (repacked official build)
 License: AGPL-3.0
 Group: Office
@@ -77,6 +77,9 @@ Requires: fonts-ttf-liberation fonts-ttf-dejavu
 Requires: libqt5-gui libqt5-svg libqt5-multimedia qt5-imageformats
 # словари проверки орфографии и переносов вместо встроенных (ru, en)
 Requires: hunspell-ru-lebedev hunspell-en_US hyphen-ru hyphen-en
+# системные libhunspell и загрузчик Vulkan вместо встроенных (ссылки,
+# которые ставит unbundle.sh)
+Requires: libhunspell libvulkan1
 # системные библиотеки, нужные программам ONLYOFFICE; список пишет
 # ./update-sources.sh (NEEDED минус свои библиотеки пакета), не править руками
 # BEGIN auto requires
@@ -154,6 +157,9 @@ sh %SOURCE1 %buildroot
 /usr/share/licenses/onlyoffice-desktopeditors
 
 %changelog
+* Tue Dec 22 2026 antioff <nobody@altlinux.org> 100:10.0.0-alt4.u169
+- system libhunspell and Vulkan loader instead of the bundled ones
+
 * Fri Dec 18 2026 antioff <nobody@altlinux.org> 100:10.0.0-alt3.u169
 - use system Qt 5.15 and hunspell/hyphen dictionaries (ru, en)
   instead of the bundled ones (unbundle.sh)
