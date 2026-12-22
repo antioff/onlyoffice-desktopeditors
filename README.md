@@ -42,6 +42,79 @@ RHEL/el7) хранится в git как есть; spec ставит его фа
 В установщике пакет ставит группа «Приложения → Офис → OnlyOffice»
 (`pkg.in/lists/afalina/apps/office/onlyoffice`).
 
+## Описание программы
+
+### Что это и для чего
+
+ONLYOFFICE Desktop Editors это офисный пакет: документы, таблицы, презентации,
+PDF и формы. Основные форматы те же, что у Microsoft Office (docx, xlsx, pptx),
+поэтому чужие файлы открываются без заметных потерь. Работает без интернета, при
+желании подключается к облаку ONLYOFFICE или Nextcloud.
+
+### Установка
+
+От root:
+
+```bash
+apt-get update && apt-get install onlyoffice-desktopeditors
+```
+
+### Настройка
+
+| Что | Где |
+|---|---|
+| язык, масштаб, тема | в программе: Параметры на стартовом экране |
+| файл настроек | `~/.config/onlyoffice/DesktopEditors.conf` |
+| данные, шаблоны, восстановление | `~/.local/share/onlyoffice` |
+| словари | системные hunspell: русский и английский |
+
+Открывать офисные файлы по умолчанию именно в нём:
+
+```bash
+xdg-mime default onlyoffice-desktopeditors.desktop application/vnd.openxmlformats-officedocument.wordprocessingml.document
+```
+
+### Как пользоваться
+
+Запустить из меню или открыть файл. Все документы открываются вкладками одного
+окна. Полезное:
+
+- Рецензирование → отслеживание изменений и сравнение документов;
+- PDF: просмотр, комментарии, заполнение и создание форм;
+- таблицы: сводные таблицы, фильтры, формулы на русском или английском;
+- «Сохранить как»: ODF, PDF, PDF/A, RTF, TXT, CSV.
+
+### Примеры
+
+```bash
+onlyoffice-desktopeditors отчёт.docx                 # открыть файл
+onlyoffice-desktopeditors --new:cell                 # новая таблица
+onlyoffice-desktopeditors --view=договор.docx        # только просмотр
+onlyoffice-desktopeditors --lang=ru-RU               # язык интерфейса
+```
+
+Добавить пустые документы в меню «Создать» файлового менеджера:
+
+```bash
+onlyoffice-desktopeditors --new-document-templates
+```
+
+### Быстрые команды
+
+| Задача | Команда или клавиши |
+|---|---|
+| новый документ / таблица / презентация / форма | `--new:word`, `--new:cell`, `--new:slide`, `--new:form` |
+| короткое имя команды | `desktopeditors` |
+| системный заголовок окна | `--system-title-bar` |
+| справка | `onlyoffice-desktopeditors --help` |
+| сохранить / печать / найти | Ctrl+S / Ctrl+P / Ctrl+F |
+| сбросить настройки | закрыть программу, переименовать `~/.config/onlyoffice` |
+
+### Что проверено
+
+Ключи сверены со справкой и ярлыком программы. Запуск, открытие документа и
+проверка орфографии проверялись в сборочной среде.
+
 ## Что в репозитории
 
 | Путь | Что это |
